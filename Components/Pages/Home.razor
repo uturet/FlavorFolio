@@ -1,0 +1,76 @@
+@page "/"
+@using FlavorFolio.Data
+@using Microsoft.EntityFrameworkCore
+@inject ApplicationDbContext Db
+
+<PageTitle>FlavorFolio - Home</PageTitle>
+
+<div class="text-center mb-4">
+    <h1>Welcome to FlavorFolio</h1>
+    <p class="lead">Your digital home for storing, organizing, and sharing your favorite recipes.</p>
+    <a href="explore" class="btn btn-primary btn-lg me-2">Explore Recipes</a>
+    <AuthorizeView>
+        <Authorized>
+            <a href="recipe/create" class="btn btn-success btn-lg">Add a Recipe</a>
+        </Authorized>
+        <NotAuthorized>
+            <a href="Account/Register" class="btn btn-outline-primary btn-lg">Sign Up</a>
+        </NotAuthorized>
+    </AuthorizeView>
+</div>
+
+<hr />
+
+<h3 class="mb-3">Latest Public Recipes</h3>
+
+@if (recentRecipes is null)
+{
+    <p><em>Loading...</em></p>
+}
+else if (!recentRecipes.Any())
+{
+    <p>No recipes shared yet. Be the first!</p>
+}
+else
+{
+    <div class="row">
+        @foreach (var recipe in recentRecipes)
+        {
+            <div class="col-md-4 mb-4">
+                <div class="card h-100">
+                    @if (!string.IsNullOrEmpty(recipe.ImagePath))
+                    {
+                        <img src="@recipe.ImagePath" class="card-img-top" alt="@recipe.Title" style="height:200px; object-fit:cover;" />
+                    }
+                    else
+                    {
+                        <div class="card-img-top bg-secondary text-white d-flex align-items-center justify-content-center" style="height:200px;">
+                            <span>No Image</span>
+                        </div>
+                    }
+                    <div class="card-body">
+                        <h5 class="card-title">@recipe.Title</h5>
+                        <span class="badge bg-info mb-2">@recipe.Category</span>
+                        <p class="card-text">@(recipe.Description.Length > 100 ? recipe.Description[..100] + "..." : recipe.Description)</p>
+                    </div>
+                    <div class="card-footer">
+                        <a href="recipe/@recipe.Id" class="btn btn-sm btn-outline-primary">View Recipe</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<Recipe>? recentRecipes;
+
+    protected override async Task OnInitializedAsync()
+    {
+        recentRecipes = await Db.Recipes
+            .Where(r => r.IsPublic)
+            .OrderByDescending(r => r.CreatedAt)
+            .Take(6)
+            .ToListAsync();
+    }
+}

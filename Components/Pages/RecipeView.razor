@@ -1,0 +1,99 @@
+@page "/recipe/{Id:int}"
+@using FlavorFolio.Data
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@inject ApplicationDbContext Db
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthState
+@inject NavigationManager Nav
+
+<PageTitle>@(recipe?.Title ?? "Recipe")</PageTitle>
+
+@if (recipe is null)
+{
+    <p><em>Recipe not found.</em></p>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-8">
+            <h2>@recipe.Title</h2>
+            <span class="badge bg-info mb-2">@recipe.Category</span>
+            @if (recipe.IsPublic)
+            {
+                <span class="badge bg-success mb-2">Public</span>
+            }
+            else
+            {
+                <span class="badge bg-secondary mb-2">Private</span>
+            }
+
+            @if (isOwner)
+            {
+                <div class="mb-3">
+                    <a href="recipe/edit/@recipe.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                    <a href="recipe/delete/@recipe.Id" class="btn btn-sm btn-outline-danger">Delete</a>
+                </div>
+            }
+
+            <p class="lead">@recipe.Description</p>
+
+            <h4>Ingredients</h4>
+            <div class="mb-3">
+                @foreach (var line in recipe.Ingredients.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    <div>@line.Trim()</div>
+                }
+            </div>
+
+            <h4>Steps</h4>
+            <ol>
+                @foreach (var step in recipe.Steps.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    <li class="mb-2">@step.Trim()</li>
+                }
+            </ol>
+
+            <p class="text-muted mt-3">
+                <small>Added on @recipe.CreatedAt.ToString("MMMM dd, yyyy")</small>
+            </p>
+        </div>
+        <div class="col-md-4">
+            @if (!string.IsNullOrEmpty(recipe.ImagePath))
+            {
+                <img src="@recipe.ImagePath" class="img-fluid rounded" alt="@recipe.Title" />
+            }
+            else
+            {
+                <div class="bg-secondary text-white d-flex align-items-center justify-content-center rounded" style="height:300px;">
+                    <span>No Image</span>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Recipe? recipe;
+    private bool isOwner;
+
+    protected override async Task OnInitializedAsync()
+    {
+        recipe = await Db.Recipes.FindAsync(Id);
+
+        if (recipe is null) return;
+
+        var authState = await AuthState.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(authState.User);
+
+        isOwner = user is not null && recipe.UserId == user.Id;
+
+        // If recipe is private and user is not the owner, hide it
+        if (!recipe.IsPublic && !isOwner)
+        {
+            recipe = null;
+        }
+    }
+}

@@ -1,0 +1,68 @@
+@page "/recipe/delete/{Id:int}"
+@using FlavorFolio.Data
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@attribute [Authorize]
+@inject ApplicationDbContext Db
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthState
+@inject NavigationManager Nav
+
+<PageTitle>Delete Recipe</PageTitle>
+
+@if (recipe is null)
+{
+    <p><em>Recipe not found or access denied.</em></p>
+}
+else
+{
+    <h2>Delete Recipe</h2>
+    <div class="alert alert-danger">
+        <h4>Are you sure you want to delete "@recipe.Title"?</h4>
+        <p>This action cannot be undone.</p>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <h5>@recipe.Title</h5>
+            <p>Category: <span class="badge bg-info">@recipe.Category</span></p>
+            <p>@recipe.Description</p>
+        </div>
+    </div>
+
+    <form method="post" @formname="delete-recipe" @onsubmit="HandleDelete">
+        <AntiforgeryToken />
+        <button type="submit" class="btn btn-danger">Yes, Delete</button>
+        <a href="recipe/@Id" class="btn btn-secondary ms-2">Cancel</a>
+    </form>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Recipe? recipe;
+
+    protected override async Task OnInitializedAsync()
+    {
+        recipe = await Db.Recipes.FindAsync(Id);
+        if (recipe is null) return;
+
+        var authState = await AuthState.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(authState.User);
+
+        if (user is null || recipe.UserId != user.Id)
+        {
+            recipe = null;
+        }
+    }
+
+    private async Task HandleDelete()
+    {
+        if (recipe is null) return;
+
+        Db.Recipes.Remove(recipe);
+        await Db.SaveChangesAsync();
+
+        Nav.NavigateTo("my-recipes");
+    }
+}

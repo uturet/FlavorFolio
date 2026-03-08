@@ -1,0 +1,24 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.5.2.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlavorFolio", "FlavorFolio.csproj", "{C045481A-B967-CED4-085C-B57E87779221}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{C045481A-B967-CED4-085C-B57E87779221}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C045481A-B967-CED4-085C-B57E87779221}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C045481A-B967-CED4-085C-B57E87779221}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C045481A-B967-CED4-085C-B57E87779221}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {32DF0929-23BA-4230-97CC-46B146DA1CFD}
+	EndGlobalSection
+EndGlobal

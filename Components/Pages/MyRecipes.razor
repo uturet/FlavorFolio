@@ -1,0 +1,82 @@
+@page "/my-recipes"
+@using FlavorFolio.Data
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@attribute [Authorize]
+@inject ApplicationDbContext Db
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthState
+
+<PageTitle>My Recipes</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>My Recipes</h2>
+    <a href="recipe/create" class="btn btn-success">+ New Recipe</a>
+</div>
+
+@if (recipes is null)
+{
+    <p><em>Loading...</em></p>
+}
+else if (!recipes.Any())
+{
+    <p>You haven't added any recipes yet. <a href="recipe/create">Create your first recipe!</a></p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Visibility</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var recipe in recipes)
+                {
+                    <tr>
+                        <td><a href="recipe/@recipe.Id">@recipe.Title</a></td>
+                        <td><span class="badge bg-info">@recipe.Category</span></td>
+                        <td>
+                            @if (recipe.IsPublic)
+                            {
+                                <span class="badge bg-success">Public</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Private</span>
+                            }
+                        </td>
+                        <td>@recipe.CreatedAt.ToString("MMM dd, yyyy")</td>
+                        <td>
+                            <a href="recipe/edit/@recipe.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                            <a href="recipe/delete/@recipe.Id" class="btn btn-sm btn-outline-danger">Delete</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<Recipe>? recipes;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthState.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(authState.User);
+        if (user is not null)
+        {
+            recipes = await Db.Recipes
+                .Where(r => r.UserId == user.Id)
+                .OrderByDescending(r => r.CreatedAt)
+                .ToListAsync();
+        }
+    }
+}

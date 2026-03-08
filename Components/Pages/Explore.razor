@@ -1,0 +1,97 @@
+@page "/explore"
+@using FlavorFolio.Data
+@using Microsoft.EntityFrameworkCore
+@inject ApplicationDbContext Db
+
+<PageTitle>Explore Recipes</PageTitle>
+
+<h2>Explore Recipes</h2>
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <input type="text" class="form-control" placeholder="Search by name..."
+               @bind="searchTerm" @bind:event="oninput" @onkeyup="Search" />
+    </div>
+    <div class="col-md-4">
+        <select class="form-select" @bind="selectedCategory" @bind:after="Search">
+            <option value="">All Categories</option>
+            @foreach (var cat in categories)
+            {
+                <option value="@cat">@cat</option>
+            }
+        </select>
+    </div>
+</div>
+
+@if (recipes is null)
+{
+    <p><em>Loading...</em></p>
+}
+else if (!recipes.Any())
+{
+    <p>No recipes found.</p>
+}
+else
+{
+    <div class="row">
+        @foreach (var recipe in recipes)
+        {
+            <div class="col-md-4 mb-4">
+                <div class="card h-100">
+                    @if (!string.IsNullOrEmpty(recipe.ImagePath))
+                    {
+                        <img src="@recipe.ImagePath" class="card-img-top" alt="@recipe.Title" style="height:200px; object-fit:cover;" />
+                    }
+                    else
+                    {
+                        <div class="card-img-top bg-secondary text-white d-flex align-items-center justify-content-center" style="height:200px;">
+                            <span>No Image</span>
+                        </div>
+                    }
+                    <div class="card-body">
+                        <h5 class="card-title">@recipe.Title</h5>
+                        <span class="badge bg-info mb-2">@recipe.Category</span>
+                        <p class="card-text">@(recipe.Description.Length > 100 ? recipe.Description[..100] + "..." : recipe.Description)</p>
+                    </div>
+                    <div class="card-footer">
+                        <a href="recipe/@recipe.Id" class="btn btn-sm btn-outline-primary">View Recipe</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<Recipe>? recipes;
+    private string searchTerm = "";
+    private string selectedCategory = "";
+    private string[] categories = new[]
+    {
+        "Breakfast", "Lunch", "Dinner", "Dessert", "Snack",
+        "Appetizer", "Beverage", "Vegan", "Vegetarian", "Gluten-Free"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Search();
+    }
+
+    private async Task Search()
+    {
+        var query = Db.Recipes.Where(r => r.IsPublic);
+
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            var term = searchTerm.ToLower();
+            query = query.Where(r => r.Title.ToLower().Contains(term));
+        }
+
+        if (!string.IsNullOrWhiteSpace(selectedCategory))
+        {
+            query = query.Where(r => r.Category == selectedCategory);
+        }
+
+        recipes = await query.OrderByDescending(r => r.CreatedAt).Take(50).ToListAsync();
+    }
+}

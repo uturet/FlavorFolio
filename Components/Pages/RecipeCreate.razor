@@ -1,0 +1,153 @@
+@page "/recipe/create"
+@using FlavorFolio.Data
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Components.Forms
+@attribute [Authorize]
+@rendermode InteractiveServer
+@inject ApplicationDbContext Db
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthState
+@inject NavigationManager Nav
+@inject IWebHostEnvironment Env
+
+<PageTitle>Create Recipe</PageTitle>
+
+<h2>Create a New Recipe</h2>
+
+<div class="row">
+    <div class="col-md-8">
+        <EditForm Model="model" OnValidSubmit="HandleSubmit" FormName="create-recipe">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger" />
+
+            <div class="mb-3">
+                <label class="form-label">Title</label>
+                <InputText class="form-control" @bind-Value="model.Title" />
+                <ValidationMessage For="() => model.Title" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Description</label>
+                <InputTextArea class="form-control" rows="3" @bind-Value="model.Description" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Category</label>
+                <InputSelect class="form-select" @bind-Value="model.Category">
+                    <option value="">Select a category</option>
+                    <option value="Breakfast">Breakfast</option>
+                    <option value="Lunch">Lunch</option>
+                    <option value="Dinner">Dinner</option>
+                    <option value="Dessert">Dessert</option>
+                    <option value="Snack">Snack</option>
+                    <option value="Appetizer">Appetizer</option>
+                    <option value="Beverage">Beverage</option>
+                    <option value="Vegan">Vegan</option>
+                    <option value="Vegetarian">Vegetarian</option>
+                    <option value="Gluten-Free">Gluten-Free</option>
+                </InputSelect>
+                <ValidationMessage For="() => model.Category" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Ingredients (one per line)</label>
+                <InputTextArea class="form-control" rows="6" @bind-Value="model.Ingredients" />
+                <ValidationMessage For="() => model.Ingredients" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Steps (one per line)</label>
+                <InputTextArea class="form-control" rows="6" @bind-Value="model.Steps" />
+                <ValidationMessage For="() => model.Steps" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Recipe Image</label>
+                <InputFile class="form-control" OnChange="HandleFileUpload" accept="image/*" />
+                @if (!string.IsNullOrEmpty(uploadedImagePath))
+                {
+                    <img src="@uploadedImagePath" class="img-thumbnail mt-2" style="max-height:200px;" />
+                }
+            </div>
+
+            <div class="mb-3 form-check">
+                <InputCheckbox class="form-check-input" @bind-Value="model.IsPublic" />
+                <label class="form-check-label">Make this recipe public</label>
+            </div>
+
+            <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+                @(isSubmitting ? "Saving..." : "Create Recipe")
+            </button>
+            <a href="my-recipes" class="btn btn-secondary ms-2">Cancel</a>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromForm]
+    private RecipeFormModel model { get; set; } = new();
+
+    private string? uploadedImagePath;
+    private bool isSubmitting;
+
+    private async Task HandleFileUpload(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file.Size > 5 * 1024 * 1024) return; // 5MB limit
+
+        var uploadsDir = Path.Combine(Env.WebRootPath, "uploads");
+        Directory.CreateDirectory(uploadsDir);
+
+        var fileName = $"{Guid.NewGuid()}{Path.GetExtension(file.Name)}";
+        var filePath = Path.Combine(uploadsDir, fileName);
+
+        await using var stream = new FileStream(filePath, FileMode.Create);
+        await file.OpenReadStream(5 * 1024 * 1024).CopyToAsync(stream);
+
+        uploadedImagePath = $"/uploads/{fileName}";
+    }
+
+    private async Task HandleSubmit()
+    {
+        isSubmitting = true;
+
+        var authState = await AuthState.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(authState.User);
+
+        if (user is null) return;
+
+        var recipe = new Recipe
+        {
+            Title = model.Title,
+            Description = model.Description,
+            Ingredients = model.Ingredients,
+            Steps = model.Steps,
+            Category = model.Category,
+            IsPublic = model.IsPublic,
+            ImagePath = uploadedImagePath,
+            UserId = user.Id,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        Db.Recipes.Add(recipe);
+        await Db.SaveChangesAsync();
+
+        Nav.NavigateTo($"recipe/{recipe.Id}");
+    }
+
+    public class RecipeFormModel
+    {
+        [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.MaxLength(200)]
+        public string Title { get; set; } = "";
+        public string Description { get; set; } = "";
+        [System.ComponentModel.DataAnnotations.Required]
+        public string Category { get; set; } = "";
+        [System.ComponentModel.DataAnnotations.Required]
+        public string Ingredients { get; set; } = "";
+        [System.ComponentModel.DataAnnotations.Required]
+        public string Steps { get; set; } = "";
+        public bool IsPublic { get; set; }
+    }
+}
